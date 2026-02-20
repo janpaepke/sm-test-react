@@ -1,16 +1,16 @@
-import { ScrollMagicHookOptions, useScrollMagic } from './useScrollMagic';
+import { HookOptions, useScrollMagic } from './useScrollMagic';
 
-export interface ScrollMagicHocExternalProps extends ScrollMagicHookOptions {}
+export interface HocExternalProps extends HookOptions {}
 
-export interface ScrollMagicHocInternalProps {
+export interface HocInternalProps {
 	progress: number;
-	elemRef: React.RefCallback<HTMLElement>;
+	elemRef: React.RefCallback<Element>;
 }
 
 const withScrollMagic =
 	<P extends Record<string, any>>(
-		WrappedComponent: React.ComponentType<P & ScrollMagicHocInternalProps>
-	): React.FC<P & ScrollMagicHocExternalProps> =>
+		WrappedComponent: React.ComponentType<P & HocInternalProps>
+	): React.FC<P & HocExternalProps> =>
 	({
 		elementStart,
 		elementEnd,

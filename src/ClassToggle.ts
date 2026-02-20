@@ -1,4 +1,4 @@
-import ScrollMagic, { ScrollMagicEvent, ScrollMagicPluginFactory } from 'scrollmagic';
+import ScrollMagic, { ScrollMagicEvent, ScrollMagicPlugin } from 'scrollmagic';
 
 type CssClass = string;
 
@@ -30,32 +30,31 @@ const assignmentMapFactory = (options: ClassToggleOptions): ((instance: ScrollMa
 	return () => assignents;
 };
 
-// todo: should I supply instance as this or explicit param?
-
 // accepts either a single css classname or a list of classnames to be added to the scrollmagic instance element or a object maping classname(s) to element(s)
-export const classToggle: ScrollMagicPluginFactory<ClassToggleOptions> = (options) => {
+export const createClassToggle = (options: ClassToggleOptions): ScrollMagicPlugin => {
 	const getAssignments = assignmentMapFactory(options);
 	const onEnter = (e: ScrollMagicEvent) => getAssignments(e.target).forEach(addClasses);
 	const onLeave = (e: ScrollMagicEvent) => getAssignments(e.target).forEach(removeClasses);
 
 	return {
+		name: 'ClassToggle',
 		// setup
 		onAdd() {
-			// check currently active, add classes if so
+			// check if currently active and add classes if so
 			if (0 < this.progress && this.progress < 1) {
 				getAssignments(this).forEach(addClasses);
 			}
 			// add listeners
-			this.on('enter', onEnter);
-			this.on('leave', onLeave);
+			this.on(ScrollMagic.EventType.Enter, onEnter);
+			this.on(ScrollMagic.EventType.Leave, onLeave);
 		},
 		// cleanup
 		onRemove() {
 			// remove classes
 			getAssignments(this).forEach(removeClasses);
 			// remove listeners
-			this.off('enter', onEnter);
-			this.off('leave', onLeave);
+			this.off(ScrollMagic.EventType.Enter, onEnter);
+			this.off(ScrollMagic.EventType.Leave, onLeave);
 		},
 	};
 };

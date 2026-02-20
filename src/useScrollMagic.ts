@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ScrollMagic, { ScrollMagicEvent, ScrollMagicOptions, ScrollMagicPlugin } from 'scrollmagic';
 
-// import {ScrollMagicTween} from 'scrollmagic-tween'
-
-// const MySM = ScrollMagic.extend([ScrollMagicTween]);
-
 // element is set via ref
 // todo: scrollParent not supported yet. Maybe also via ref? or maybe using contexts?
-type Options = Pick<ScrollMagicOptions, 'elementStart' | 'elementEnd' | 'triggerStart' | 'triggerEnd' | 'vertical'>;
+type RelevantOptions = Pick<
+	ScrollMagicOptions,
+	'elementStart' | 'elementEnd' | 'triggerStart' | 'triggerEnd' | 'vertical'
+>;
 
 interface Callbacks {
 	onProgress?: (e: ScrollMagicEvent) => void;
@@ -15,12 +14,11 @@ interface Callbacks {
 	onLeave?: (e: ScrollMagicEvent) => void;
 }
 
-export interface ScrollMagicHookOptions extends Options, Callbacks {
+export interface HookOptions extends RelevantOptions, Callbacks {
 	plugins?: ScrollMagicPlugin[];
 }
 
-const stripUndefined = (obj: { [key: string]: any }) =>
-	Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
+// TODO: strip undefined (probably in SM modify)
 
 export const useScrollMagic = ({
 	elementStart,
@@ -32,40 +30,45 @@ export const useScrollMagic = ({
 	onEnter,
 	onLeave,
 	plugins = [],
-}: ScrollMagicHookOptions = {}): [elementRef: React.RefCallback<HTMLElement>, progress: number] => {
+}: HookOptions = {}): [elementRef: React.RefCallback<HTMLElement>, progress: number] => {
 	const sm = useRef<ScrollMagic | null>(null);
-	const smOptions = useRef<ScrollMagicOptions>({}); // set in useEffect below
-	const callbacks = useRef<Callbacks>({});
-	callbacks.current = { onProgress, onEnter, onLeave };
 	const [progress, setProgress] = useState(0);
-
-	const setOptions = useCallback((changes: ScrollMagicOptions) => {
-		smOptions.current = { ...smOptions.current, ...changes };
-		sm.current?.modify(smOptions.current);
-	}, []);
-
-	// set hook options initally (no sm instance yet, so no side effect) and then update, when they change
-	useEffect(
-		() => setOptions(stripUndefined({ elementStart, elementEnd, triggerStart, triggerEnd, vertical })),
-		[elementStart, elementEnd, triggerStart, triggerEnd, vertical, setOptions]
-	);
 
 	// create / destroy sm on mount / unmount
 	useEffect(() => {
-		const instance = new ScrollMagic(smOptions.current)
-			.on('progress', (e) => {
-				setProgress(e.target.progress);
-				callbacks.current.onProgress?.(e);
-			})
-			.on('enter', (e) => callbacks.current.onEnter?.(e))
-			.on('leave', (e) => callbacks.current.onLeave?.(e));
-
-		sm.current = instance;
+		// TODO: strip undefined (probably in SM modify)
+		const options = { elementStart, elementEnd, triggerStart, triggerEnd, vertical };
+		if (null === sm.current) {
+			sm.current = new ScrollMagic(options).on('progress', (e) => setProgress(e.target.progress));
+		} else {
+			sm.current.modify(options);
+		}
 		return () => {
-			instance.destroy();
+			sm.current?.destroy();
 			sm.current = null;
 		};
-	}, []);
+	}, [elementEnd, elementStart, triggerEnd, triggerStart, vertical]);
+
+	useEffect(() => {
+		if (undefined === onEnter) {
+			return;
+		}
+		sm.current?.subscribe(ScrollMagic.EventType.Enter, onEnter);
+	}, [onEnter]);
+
+	useEffect(() => {
+		if (undefined === onProgress) {
+			return;
+		}
+		sm.current?.subscribe(ScrollMagic.EventType.Progress, onProgress);
+	}, [onProgress]);
+
+	useEffect(() => {
+		if (undefined === onLeave) {
+			return;
+		}
+		sm.current?.subscribe(ScrollMagic.EventType.Leave, onLeave);
+	}, [onLeave]);
 
 	useEffect(() => {
 		// compare old list of plugins to new one, to see what changed (and then process differences)
@@ -88,7 +91,8 @@ export const useScrollMagic = ({
 	}, plugins);
 
 	// create triggerElement ref callback
-	const elementRef: React.RefCallback<HTMLElement> = useCallback((element) => setOptions({ element }), [setOptions]);
+	// TODO: consider if it's possible if this is called, before the instance exists (we'd miss it)
+	const elementRef: React.RefCallback<HTMLElement> = useCallback((element) => sm.current?.modify({ element }), []);
 
 	return [elementRef, progress];
 };

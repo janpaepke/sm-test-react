@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 
-import withScrollMagic, { ScrollMagicHocExternalProps } from './withScrollMagic';
+import withScrollMagic, { HocExternalProps } from './withScrollMagic';
 
-export interface ScrollMagicElementProps extends ScrollMagicHocExternalProps {
+export interface ElementProps extends HocExternalProps {
 	component?: keyof JSX.IntrinsicElements;
 	render?: (renderProps: { progress: number }) => React.ReactNode;
 }
 
-const ScrollMagicElement: React.FC<ScrollMagicElementProps> = withScrollMagic(
+const ScrollMagicElement: React.FC<ElementProps> = withScrollMagic(
 	({ children, render, elemRef, progress, component: Component = 'div' }) => {
 		// TODO: allow user to select wrapping component?
 		useEffect(() => {
